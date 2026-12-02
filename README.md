@@ -377,16 +377,47 @@ Another core functionality of modern GPUs is the ability to set **barriers** so 
 
 This is useful for cases where threads need to exchange shared data with each other so they can ensure that the data has been fully processed.
 
-# Next Steps
+## MAC Instruction and MatMul Toolchain
 
-Updates I want to make in the future to improve the design, anyone else is welcome to contribute as well:
+This fork extends Adam Majmudar’s tiny-gpu with a multiply-accumulate
+instruction and a small compiler toolchain for static-shape matrix
+multiplication. [Upstream project](https://github.com/adam-maj/tiny-gpu)
 
-- [ ] Add a simple cache for instructions
-- [ ] Build an adapter to use GPU with Tiny Tapeout 7
-- [ ] Add basic branch divergence
-- [ ] Add basic memory coalescing
-- [ ] Add basic pipelining
-- [ ] Optimize control flow and use of registers to improve cycle time
-- [ ] Write a basic graphics kernel or add simple graphics hardware to demonstrate graphics functionality
+- **ISA and RTL:** Added `MAC Rd, Rs, Rt`, which computes
+  `Rd = (Rd + Rs * Rt) mod 256`.
+- **Assembler:** Converts assembly and branch labels into 16-bit
+  machine words using two passes.
+- **MatMul code generator:** Takes `M`, `N`, and `K`, lays out the
+  matrices in data memory, and emits either `MUL + ADD` or `MAC`.
+- **RTL verification:** Compares results element by element against a
+  Python reference, covering square and rectangular matrices and
+  8-bit wraparound.
 
-**For anyone curious to play around or make a contribution, feel free to put up a PR with any improvements you'd like to add 😄**
+### RTL Simulation Results
+
+Each pair uses the same matrix inputs and simulation setup. Cycle counts
+were measured with Icarus Verilog 12.0 and cocotb 1.9.2.
+
+| Workload | Static instructions, baseline → MAC | Execution cycles, baseline → MAC | Cycle reduction |
+| --- | ---: | ---: | ---: |
+| 2×2 × 2×2 | 28 → 27 | 491 → 469 | 4.48% |
+| 2×3 × 3×4 | 29 → 28 | 672 → 639 | 4.91% |
+
+### Reproduce the Tests
+
+Use Python 3.11 with cocotb 1.9.2, plus GNU Make, `sv2v`, and Icarus Verilog.
+From the repository root, activate your existing virtual environment
+and run:
+
+```bash
+source .venv/bin/activate
+mkdir -p build test/logs
+make test_matadd
+make test_matmul
+make test_matmul_mac
+make test_matmul_rect
+```
+
+The generator supports static shapes, row-major storage, and 8-bit
+results. A, B, and C share 256 data-memory entries. The number of
+output elements must be a multiple of four for the default RTL.

@@ -3,9 +3,8 @@
 
 // ARITHMETIC-LOGIC UNIT
 // > Executes computations on register values
-// > In this minimal implementation, the ALU supports the 4 basic arithmetic operations
 // > Each thread in each core has it's own ALU
-// > ADD, SUB, MUL, DIV instructions are all executed here
+// > ADD, SUB, MUL, DIV, and MAC instructions are executed here
 module alu (
     input wire clk,
     input wire reset,
@@ -13,17 +12,19 @@ module alu (
 
     input reg [2:0] core_state,
 
-    input reg [1:0] decoded_alu_arithmetic_mux,
+    input reg [2:0] decoded_alu_arithmetic_mux,
     input reg decoded_alu_output_mux,
 
     input reg [7:0] rs,
     input reg [7:0] rt,
+    input reg [7:0] rd_value,
     output wire [7:0] alu_out
 );
-    localparam ADD = 2'b00,
-        SUB = 2'b01,
-        MUL = 2'b10,
-        DIV = 2'b11;
+    localparam ADD = 3'b000,
+        SUB = 3'b001,
+        MUL = 3'b010,
+        DIV = 3'b011,
+        MAC = 3'b100;
 
     reg [7:0] alu_out_reg;
     assign alu_out = alu_out_reg;
@@ -51,6 +52,9 @@ module alu (
                         end
                         DIV: begin 
                             alu_out_reg <= rs / rt;
+                        end
+                        MAC: begin
+                            alu_out_reg <= rd_value + (rs * rt);
                         end
                     endcase
                 end

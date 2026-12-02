@@ -41,6 +41,8 @@ def format_instruction(instruction: str) -> str:
         return f"STR {rs}, {rt}"
     elif opcode == "1001":
         return f"CONST {rd}, {imm}"
+    elif opcode == "1010":
+        return f"MAC {rd}, {rs}, {rt}"
     elif opcode == "1111":
         return "RET"
     return "UNKNOWN"

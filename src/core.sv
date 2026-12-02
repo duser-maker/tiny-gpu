@@ -49,6 +49,7 @@ module core #(
     wire [7:0] next_pc[THREADS_PER_BLOCK-1:0];
     reg [7:0] rs[THREADS_PER_BLOCK-1:0];
     reg [7:0] rt[THREADS_PER_BLOCK-1:0];
+    wire [7:0] rd_value[THREADS_PER_BLOCK-1:0];
     reg [1:0] lsu_state[THREADS_PER_BLOCK-1:0];
     reg [7:0] lsu_out[THREADS_PER_BLOCK-1:0];
     wire [7:0] alu_out[THREADS_PER_BLOCK-1:0];
@@ -66,7 +67,7 @@ module core #(
     reg decoded_mem_write_enable;           // Enable writing to memory
     reg decoded_nzp_write_enable;           // Enable writing to NZP register
     reg [1:0] decoded_reg_input_mux;        // Select input to register
-    reg [1:0] decoded_alu_arithmetic_mux;   // Select arithmetic operation
+    reg [2:0] decoded_alu_arithmetic_mux;   // Select arithmetic operation
     reg decoded_alu_output_mux;             // Select operation in ALU
     reg decoded_pc_mux;                     // Select source of next PC
     reg decoded_ret;
@@ -142,6 +143,7 @@ module core #(
                 .decoded_alu_output_mux(decoded_alu_output_mux),
                 .rs(rs[i]),
                 .rt(rt[i]),
+                .rd_value(rd_value[i]),
                 .alu_out(alu_out[i])
             );
 
@@ -187,7 +189,8 @@ module core #(
                 .alu_out(alu_out[i]),
                 .lsu_out(lsu_out[i]),
                 .rs(rs[i]),
-                .rt(rt[i])
+                .rt(rt[i]),
+                .rd_value(rd_value[i])
             );
 
             // Program Counter
